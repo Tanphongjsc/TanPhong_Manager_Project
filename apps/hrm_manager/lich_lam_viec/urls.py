@@ -39,6 +39,8 @@ urlpatterns = [
     path('api/validate-employee-selection/', views.api_validate_employee_selection, name='api_validate_employee_selection'),
     # Thêm vào urlpatterns
     path('api/cron/generate-next-month/', views.api_generate_next_month_schedules, name='api_cron_generate_next_month'),
+    # Không đặt dưới api/: SessionExpiredMiddleware chặn mọi URL có /api/ khi chưa đăng nhập
+    path('cron/generate-next-month/', views.cron_generate_next_month_schedules, name='cron_generate_next_month'),
 
     # API LỊCH NGHỈ
     path('api/lich-nghi/list/', views.api_lichnghi_list, name='api_lichnghi_list'),

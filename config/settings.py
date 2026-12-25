@@ -333,6 +333,9 @@ LOGGING = {
     },
 }
 
+# Mã bí mật để GitHub Actions gọi API sinh lịch tháng sau. Để trống thì API từ chối mọi request.
+CRON_SECRET = os.getenv("CRON_SECRET", "")
+
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL") or "redis://127.0.0.1:6379/0"
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND") or "django-db"
 

@@ -1,0 +1,30 @@
+name: Sinh lịch làm việc tháng sau
+
+on:
+  schedule:
+    # 15:17 UTC = 22:17 giờ Việt Nam. Chạy lại mỗi tối từ ngày 25 tới cuối tháng để lịch
+    # tháng sau nhận cả những thay đổi ca, lịch, nhân viên trong mấy ngày cuối tháng.
+    - cron: "17 15 25-31 * *"
+  # Nút "Run workflow" để chạy tay
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sinh-lich-thang-sau
+
+jobs:
+  sinh-lich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Gọi API sinh lịch
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          URL: https://tanphong-manager-project-ydbo.onrender.com/hrm/lich-lam-viec/cron/generate-next-month/
+        # --retry chỉ thử lại khi hết giờ chờ hoặc lỗi 5xx; sai mã bí mật (403) thì báo lỗi ngay.
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --max-time 130 --retry 3 --retry-delay 60 --retry-connrefused \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            --data "" "$URL"

@@ -1,7 +1,7 @@
 from datetime import date
 from unittest.mock import MagicMock, patch
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 
 
 class LichLamViecCeleryTaskTests(SimpleTestCase):
@@ -166,3 +166,76 @@ class LichLamViecServiceEmployeeScopeTests(SimpleTestCase):
 
 		self.assertEqual(result_1, {201})
 		self.assertEqual(result_2, {202})
+
+
+@override_settings(CRON_SECRET="ma-bi-mat")
+class CronGenerateNextMonthTests(SimpleTestCase):
+	"""Đi qua đủ middleware vì GitHub Actions gọi API này khi chưa đăng nhập."""
+
+	URL = "/hrm/lich-lam-viec/cron/generate-next-month/"
+
+	def setUp(self):
+		patcher = patch(
+			"apps.hrm_manager.lich_lam_viec.views.LichLamViecService.generate_next_month_schedules",
+			return_value={"success": True, "generated": 2, "errors": 0, "period": "2027-02-01 -> 2027-02-28"},
+		)
+		self.mock_generate = patcher.start()
+		self.addCleanup(patcher.stop)
+
+	def _post(self, token="ma-bi-mat", day=25):
+		with patch(
+			"apps.hrm_manager.lich_lam_viec.views.timezone.localdate",
+			return_value=date(2027, 1, day),
+		):
+			return self.client.post(self.URL, headers={"Authorization": f"Bearer {token}"})
+
+	def test_generates_from_day_25_with_valid_secret(self):
+		response = self._post()
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.json()["generated"], 2)
+		self.mock_generate.assert_called_once_with()
+
+	def test_skips_before_day_25(self):
+		response = self._post(day=24)
+
+		self.assertEqual(response.status_code, 200)
+		self.assertTrue(response.json()["skipped"])
+		self.mock_generate.assert_not_called()
+
+	def test_rejects_wrong_or_missing_secret(self):
+		self.assertEqual(self._post(token="sai").status_code, 403)
+		self.assertEqual(self.client.post(self.URL).status_code, 403)
+		self.mock_generate.assert_not_called()
+
+	@override_settings(CRON_SECRET="")
+	def test_rejects_everything_when_secret_is_not_configured(self):
+		self.assertEqual(self._post(token="").status_code, 403)
+		self.mock_generate.assert_not_called()
+
+	def test_returns_500_when_a_schedule_fails(self):
+		self.mock_generate.return_value = {"success": True, "generated": 1, "errors": 1, "period": ""}
+
+		response = self._post()
+
+		self.assertEqual(response.status_code, 500)
+		self.assertFalse(response.json()["success"])
+
+
+class GenerateNextMonthSchedulesTests(SimpleTestCase):
+	@patch("apps.hrm_manager.lich_lam_viec.services.LichLamViecService.generate_actual_schedule_for_fixed")
+	@patch("apps.hrm_manager.lich_lam_viec.services.transaction.atomic")
+	@patch("apps.hrm_manager.lich_lam_viec.services.Lichlamviec.objects")
+	def test_failed_schedule_is_rolled_back_and_others_still_run(self, mock_objects, mock_atomic, mock_generate):
+		from apps.hrm_manager.lich_lam_viec.services import LichLamViecService
+
+		mock_objects.filter.return_value = [MagicMock(id=1), MagicMock(id=2)]
+		mock_atomic.return_value.__exit__.return_value = False
+		mock_generate.side_effect = [RuntimeError("mất kết nối"), None]
+
+		with self.assertLogs("apps.hrm_manager.lich_lam_viec.services", level="ERROR"):
+			result = LichLamViecService.generate_next_month_schedules()
+
+		self.assertEqual((result["generated"], result["errors"]), (1, 1))
+		exit_types = [c.args[0] for c in mock_atomic.return_value.__exit__.call_args_list]
+		self.assertEqual(exit_types, [RuntimeError, None])

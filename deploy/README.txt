@@ -38,6 +38,7 @@ Biến môi trường
 Phần mềm lương: GIỮ NGUYÊN các biến hiện có (user, password, host, port, dbname, DB_SCHEMA,
 SECRET_KEY, DEBUG, ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS, REDIS_CACHE_URL, CELERY_*...).
 Không đặt PORTAL_CO_URL / PORTAL_TINHGIA_URL (mặc định /co/ và /tinh-gia/).
+  CRON_SECRET       mã bí mật cho việc tự sinh lịch tháng sau (xem mục bên dưới)
 
 Phiên bản code CO / Tính giá:
   CO_GIT_REF        commit SHA của repo CO-Manager cần chạy
@@ -58,6 +59,19 @@ Tính giá (tiền tố TINHGIA_, chép toàn bộ biến của service Tính gi
 Không cần đặt: SCRIPT_NAME, PORT, APP_ENV, DJANGO_SETTINGS_MODULE, DJANGO_STATIC_URL,
 DJANGO_STATIC_ROOT (supervisord.conf đã đặt sẵn). Render tự cấp RENDER và
 RENDER_EXTERNAL_HOSTNAME; with_env.py truyền 2 biến này cho Tính giá.
+
+Tự sinh lịch làm việc tháng sau (GitHub Actions)
+------------------------------------------------
+File .github/workflows/sinh-lich-thang-sau.yml gọi API sinh lịch lúc 22:17 (giờ Việt Nam)
+mỗi tối từ ngày 25 tới cuối tháng. Chỉ áp dụng cho lịch cố định.
+Cài đặt một lần:
+  1. Tạo mã bí mật:  python -c "import secrets; print(secrets.token_hex(32))"
+  2. Render: thêm biến môi trường CRON_SECRET = mã vừa tạo.
+  3. GitHub, repo Tanphongjsc/TanPhong_Manager_Project: Settings > Secrets and variables >
+     Actions > New repository secret, tên CRON_SECRET, cùng giá trị.
+  4. Đưa code lên nhánh main (GitHub chỉ hẹn giờ theo file nằm ở nhánh mặc định).
+Chạy tay: tab Actions > "Sinh lịch làm việc tháng sau" > Run workflow. Trước ngày 25 API bỏ qua.
+Đổi tên miền Render thì sửa URL trong file workflow.
 
 Cập nhật về sau
 ---------------
