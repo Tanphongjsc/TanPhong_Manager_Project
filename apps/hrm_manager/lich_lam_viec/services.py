@@ -1197,8 +1197,11 @@ class LichLamViecService:
         if start_date < now:
             start_date = now
         if end_date is None:
-            _, last_day = monthrange(start_date.year, start_date.month)
-            end_date = date(start_date.year, start_date.month, last_day)
+            # Tới hết tháng sau: nơi gọi (sửa ca, sửa lịch, chuyển nhân viên) xóa mọi ngày
+            # tương lai, kể cả tháng sau đã sinh, nên phải sinh lại đủ.
+            next_month = start_date.replace(day=28) + timedelta(days=4)
+            _, last_day = monthrange(next_month.year, next_month.month)
+            end_date = date(next_month.year, next_month.month, last_day)
 
         all_emp_ids = LichLamViecService._get_all_employee_ids_for_schedule(
             lich,

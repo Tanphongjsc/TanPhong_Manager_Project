@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone as dt_timezone
 from unittest.mock import MagicMock, patch
 
 from django.test import SimpleTestCase, override_settings
@@ -239,3 +239,20 @@ class GenerateNextMonthSchedulesTests(SimpleTestCase):
 		self.assertEqual((result["generated"], result["errors"]), (1, 1))
 		exit_types = [c.args[0] for c in mock_atomic.return_value.__exit__.call_args_list]
 		self.assertEqual(exit_types, [RuntimeError, None])
+
+
+class GenerateFixedScheduleDefaultRangeTests(SimpleTestCase):
+	@patch("apps.hrm_manager.lich_lam_viec.services.LichLamViecService._get_all_employee_ids_for_schedule", return_value={7})
+	@patch("apps.hrm_manager.lich_lam_viec.services.Lichlamviecthucte")
+	@patch("apps.hrm_manager.lich_lam_viec.services.timezone.now", return_value=datetime(2026, 12, 26, 5, tzinfo=dt_timezone.utc))
+	def test_covers_through_end_of_next_month(self, mock_now, mock_actual, mock_employees):
+		"""Sửa ca, sửa lịch xóa mọi ngày tương lai nên phải sinh lại cả tháng sau."""
+		from apps.hrm_manager.lich_lam_viec.services import LichLamViecService
+
+		lich = MagicMock(loaikichbanlamviec="CO_DINH")
+		lich.lichlamvieccodinh_set.values_list.return_value = []
+
+		LichLamViecService.generate_actual_schedule_for_fixed(lich, start_date=date(2026, 12, 26))
+
+		days = [c.kwargs["ngaylamviec"] for c in mock_actual.call_args_list]
+		self.assertEqual((days[0], days[-1], len(days)), (date(2026, 12, 26), date(2027, 1, 31), 37))
