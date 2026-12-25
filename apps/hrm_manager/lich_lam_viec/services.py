@@ -1197,8 +1197,11 @@ class LichLamViecService:
         if start_date < now:
             start_date = now
         if end_date is None:
-            _, last_day = monthrange(start_date.year, start_date.month)
-            end_date = date(start_date.year, start_date.month, last_day)
+            # Tới hết tháng sau: nơi gọi (sửa ca, sửa lịch, chuyển nhân viên) xóa mọi ngày
+            # tương lai, kể cả tháng sau đã sinh, nên phải sinh lại đủ.
+            next_month = start_date.replace(day=28) + timedelta(days=4)
+            _, last_day = monthrange(next_month.year, next_month.month)
+            end_date = date(next_month.year, next_month.month, last_day)
 
         all_emp_ids = LichLamViecService._get_all_employee_ids_for_schedule(
             lich,
@@ -1510,15 +1513,18 @@ class LichLamViecService:
         
         for lich in active_fixed_schedules: 
             try:
-                LichLamViecService.generate_actual_schedule_for_fixed(
-                    lich,
-                    start_date=next_month_start,
-                    end_date=next_month_end
-                )
+                # Lỗi giữa chừng thì giữ nguyên lịch cũ. Khóa dòng lịch để hai lần chạy
+                # song song phải chờ nhau, nếu không mỗi ngày sẽ bị tạo hai dòng.
+                with transaction.atomic():
+                    LichLamViecService.generate_actual_schedule_for_fixed(
+                        Lichlamviec.objects.select_for_update().get(pk=lich.pk),
+                        start_date=next_month_start,
+                        end_date=next_month_end
+                    )
                 generated_count += 1
-            except Exception as e:
+            except Exception:
                 error_count += 1
-                print(f"Error generating schedule for {lich.id}: {str(e)}")
+                logger.exception("Lỗi sinh lịch tháng sau cho lịch id=%s", lich.id)
         
         return {
             'success': True,

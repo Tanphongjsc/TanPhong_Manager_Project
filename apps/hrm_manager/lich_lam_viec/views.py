@@ -6,7 +6,10 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
+from django.conf import settings
+from django.utils.crypto import constant_time_compare
 from apps.hrm_manager.__core__.models import *
 import json
 from collections import defaultdict
@@ -1265,20 +1268,35 @@ def api_lichlamviec_delete(request, pk):
     else:
         return json_error(message)
     
+def _generate_next_month_response():
+    result = LichLamViecService.generate_next_month_schedules()
+    message = f"Đã generate lịch cho {result['generated']} nhóm cố định, {result['errors']} lỗi"
+    if result['errors']:
+        return json_error(message, status=500)
+    return json_success(message, **result)
+
+
 @login_required
 @require_api_permission('access_control.write_lich_lam_viec')
 @require_http_methods(["POST"])
 @handle_exceptions
 def api_generate_next_month_schedules(request):
-    """
-    ✅ NEW: API cho Cron Job - Generate lịch tháng tiếp theo
-    CHỈ cho kịch bản CỐ ĐỊNH
-    """
-    try:
-        result = LichLamViecService.generate_next_month_schedules()
-        return json_success(
-            f"Đã generate lịch cho {result['generated']} nhóm cố định, {result['errors']} lỗi",
-            **result
-        )
-    except Exception as e:
-        return json_error(f"Lỗi khi generate:  {str(e)}")
+    """Sinh lịch tháng sau bằng tay. CHỈ cho kịch bản CỐ ĐỊNH."""
+    return _generate_next_month_response()
+
+
+# Không có @login_required vì GitHub Actions gọi (.github/workflows/sinh-lich-thang-sau.yml);
+# xác thực bằng mã bí mật trong header nên không cần CSRF.
+@csrf_exempt
+@require_http_methods(["POST"])
+@handle_exceptions
+def cron_generate_next_month_schedules(request):
+    token = request.headers.get('Authorization', '')
+    if not settings.CRON_SECRET or not constant_time_compare(token, f'Bearer {settings.CRON_SECRET}'):
+        return json_error('Mã bí mật không đúng', status=403)
+
+    # Lần chạy bị trễ qua nửa đêm ngày cuối tháng sẽ rơi vào đây, tránh sinh nhầm tháng.
+    if timezone.localdate().day < 25:
+        return json_success('Chưa tới ngày 25, bỏ qua', skipped=True)
+
+    return _generate_next_month_response()

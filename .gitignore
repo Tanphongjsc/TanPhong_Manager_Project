@@ -7,7 +7,8 @@
 __pycache__/
 env/
 logs/
-.github/
+.github/*
+!.github/workflows/
 **/migrations/
 *.md
 *.log
