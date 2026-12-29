@@ -5,28 +5,34 @@
 {% block title %}Báo cáo Doanh thu Dịch vụ{% endblock title %}
 
 {% block styles %}
+    <link rel="stylesheet" href="{% static 'css/dichvudiennuoc_common.css' %}">
     <link rel="stylesheet" href="{% static 'css/dichvudiennuoc_baocaodoanhthu.css' %}">
 {% endblock styles %}
 
 {% block content %}
-<div class="bg-white p-6 rounded-lg shadow-md">
-    <div class="flex justify-between items-center mb-6">
-        <h3 class="text-2xl font-semibold text-gray-700">Báo cáo Doanh thu Dịch vụ</h3>
-        <button id="export-report-btn" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 flex items-center">
-            <i class="fas fa-file-excel mr-2"></i> Xuất Excel
-        </button>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
+<div class="dv-page">
+    <div class="dv-head">
         <div>
-            <label for="start-date" class="block text-sm font-medium text-gray-700 mb-1">Từ ngày</label>
+            <h1 class="dv-title">Báo cáo Doanh thu Dịch vụ</h1>
+            <p class="dv-subtitle">Đang xem: <span id="report-scope">toàn bộ thời gian</span></p>
+        </div>
+        <div class="dv-actions">
+            <button type="button" id="export-report-btn" class="btn btn-outline">
+                <i class="fas fa-file-excel text-green-700"></i> Xuất Excel
+            </button>
+        </div>
+    </div>
+    <div class="dv-card report-filter">
+        <div>
+            <label for="start-date" class="form-label">Từ ngày</label>
             <input type="date" id="start-date" class="form-input" value="{{ start_date|date:'Y-m-d' }}">
         </div>
         <div>
-            <label for="end-date" class="block text-sm font-medium text-gray-700 mb-1">Đến ngày</label>
+            <label for="end-date" class="form-label">Đến ngày</label>
             <input type="date" id="end-date" class="form-input" value="{{ end_date|date:'Y-m-d' }}">
         </div>
         <div>
-            <label for="customer-filter" class="block text-sm font-medium text-gray-700 mb-1">Khách thuê</label>
+            <label for="customer-filter" class="form-label">Khách thuê</label>
             <select id="customer-filter" class="form-input">
                 <option value="all">Tất cả khách thuê</option>
                 {% for customer in danh_sach_khach_thue %}
@@ -35,7 +41,7 @@
             </select>
         </div>
         <div>
-            <label for="service-filter" class="block text-sm font-medium text-gray-700 mb-1">Dịch vụ</label>
+            <label for="service-filter" class="form-label">Dịch vụ</label>
             <select id="service-filter" class="form-input">
                 <option value="all">Tất cả dịch vụ</option>
                 {% for service in danh_sach_dich_vu %}
@@ -43,168 +49,158 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="flex items-end">
-            <button id="filter-btn" class="w-full bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 flex items-center justify-center">
-                <i class="fas fa-filter mr-2"></i> Lọc
+        <div>
+            <button type="button" id="filter-btn" class="btn btn-primary w-full">
+                <i class="fas fa-filter"></i> Lọc
             </button>
         </div>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <div class="bg-blue-100 p-4 rounded-lg">
-            <p class="text-sm text-blue-800 font-medium">Tổng Doanh thu</p>
-            <p id="total-revenue" class="text-2xl font-bold text-blue-900">{{ tong_doanh_thu|floatformat:2|intcomma }} đ</p>
+    <!-- Tổng quan -->
+    <div class="report-overview">
+        <div class="dv-card kpi-hero">
+            <p class="kpi-label">Tổng Doanh thu</p>
+            <p id="total-revenue" class="kpi-hero-value">{{ tong_doanh_thu|floatformat:"-2"|intcomma }} đ</p>
+            <dl class="kpi-hero-detail">
+                <div><dt>Tiền gồm thuế</dt><dd id="overview-gross"></dd></div>
+                <div><dt>Giảm trừ</dt><dd id="overview-discount"></dd></div>
+                <div><dt>Số thông báo</dt><dd id="overview-count"></dd></div>
+            </dl>
         </div>
-        <div class="bg-green-100 p-4 rounded-lg">
-            <p class="text-sm text-green-800 font-medium">Tổng Tiền Điện thu</p>
-            <p id="total-revenue_dien" class="text-2xl font-bold text-green-900">{{ tong_doanh_thu_dien|floatformat:2|intcomma }} đ</p>
-        </div>
-        <div class="bg-yellow-100 p-4 rounded-lg">
-            <p class="text-sm text-yellow-800 font-medium">Tổng Tiền Nước thu</p>
-            <p id="total-revenue_nuoc" class="text-2xl font-bold text-yellow-900">{{ tong_doanh_thu_nuoc|floatformat:2|intcomma }} đ</p>
-        </div>
-    </div>
-    
-    <!-- Danh sách Thông Báo -->
-    <div class="mb-8">
-        <h4 class="text-xl font-semibold text-gray-700 mb-4">Danh sách Thông báo</h4>
-        <div class="table-container">
-            <table class="min-w-full table-auto border-collapse"> 
-                <thead>
-                    <tr class="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
-                        <th class="py-3 px-6 text-left sticky top-0 bg-gray-200 z-30">Mã TB</th>
-                        <th class="py-3 px-6 text-left sticky top-0 bg-gray-200 z-20">Khách thuê</th>
-                        <th class="py-3 px-6 text-right sticky top-0 bg-gray-200 z-20">Tiền gồm thuế</th>
-                        <th class="py-3 px-6 text-right sticky top-0 bg-gray-200 z-20">Giảm trừ</th>
-                        <th class="py-3 px-6 text-right sticky top-0 bg-gray-200 z-20">Tổng tiền TT</th>
-                        <th class="py-3 px-6 text-center sticky top-0 bg-gray-200 z-20">Ngày lập</th>
-                    </tr>
-                </thead>
-                <tbody id="notification-table-body" class="text-gray-600 text-sm font-light">
-                    {% for item in thong_bao_data %}
-                    <tr class="border-b hover:bg-gray-100">
-                        <td class="py-3 px-6 text-left font-mono">{{ item.sotbdv }}</td>
-                        <td class="py-3 px-6 text-left">{{ item.tencongty }}</td>
-                        <td class="py-3 px-6 text-right">{{ item.tongtiensauthue|floatformat:0|intcomma }} đ</td>
-                        <td class="py-3 px-6 text-right">{{ item.giam_tru|default:"0"|floatformat:0|intcomma }} đ</td>
-                        <td class="py-3 px-6 text-right font-bold">{{ item.tongtienthanhtoan|default:item.tongtiensauthue|floatformat:0|intcomma }} đ</td>
-                        <td class="py-3 px-6 text-center">
-                            {% if item.thoigiantao %}{{ item.thoigiantao|date:'m/Y' }}{% else %}<span class="text-gray-400">-</span>{% endif %}
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="6" class="py-4 px-6 text-center text-gray-500">Không có dữ liệu.</td></tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot class="sticky bottom-0 z-20 bg-gray-200 text-gray-700 font-bold text-sm">
-                    <tr>
-                        <td colspan="2" class="py-3 px-6 text-left bg-gray-200">Tổng cộng</td>
-                        <td id="total-tiengomthue" class="py-3 px-6 text-right bg-gray-200">{{ total_tiengomthue|floatformat:2|intcomma }} đ</td>
-                        <td id="total-giamtru" class="py-3 px-6 text-right bg-gray-200">{{ total_giamtru|floatformat:2|intcomma }} đ</td>
-                        <td id="total-tongtientt" class="py-3 px-6 text-right bg-gray-200">{{ total_tongtientt|floatformat:2|intcomma }} đ</td>
-                        <td class="py-3 px-6 text-center bg-gray-200"></td>
-                    </tr>
-                </tfoot>
-            </table>
+        <div class="dv-card bg-white kpi-mix">
+            <p class="kpi-label">Cơ cấu tiền dịch vụ <span class="kpi-note">(gồm thuế, trước giảm trừ)</span></p>
+            <div class="mix-bar" id="mix-bar" aria-hidden="true">
+                <span class="mark-power"></span><span class="mark-water"></span><span class="mark-other"></span>
+            </div>
+            <div class="mix-items">
+                <div>
+                    <p class="mix-name"><i class="mark mark-power"></i>Tiền điện <b id="mix-power"></b></p>
+                    <p id="total-revenue_dien" class="mix-value">{{ tong_doanh_thu_dien|floatformat:"-2"|intcomma }} đ</p>
+                    <p class="kpi-note" id="usage-power"></p>
+                </div>
+                <div>
+                    <p class="mix-name"><i class="mark mark-water"></i>Tiền nước <b id="mix-water"></b></p>
+                    <p id="total-revenue_nuoc" class="mix-value">{{ tong_doanh_thu_nuoc|floatformat:"-2"|intcomma }} đ</p>
+                    <p class="kpi-note" id="usage-water"></p>
+                </div>
+                <div>
+                    <p class="mix-name"><i class="mark mark-other"></i>Dịch vụ khác <b id="mix-other"></b></p>
+                    <p id="total-revenue_khac" class="mix-value"></p>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Chi tiết Dịch vụ theo Công ty -->
-    <div class="mb-8">
-        <h4 class="text-xl font-semibold text-gray-700 mb-4">Chi tiết Dịch vụ theo Công ty</h4>
-        <div class="table-container">
-            <table class="min-w-full table-auto border-collapse">
-                <thead>
-                    <tr class="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
-                        <th class="py-3 px-6 text-left sticky top-0 left-0 bg-gray-200 z-30">Công ty</th>
-                        {% for service in danh_sach_dich_vu %}
-                            <th data-service-id="{{ service.id_dichvu }}" class="py-3 px-6 text-center whitespace-nowrap sticky top-0 bg-gray-200 z-20">{{ service.tendichvu }}</th>
-                        {% endfor %}
-                        <!-- CỘT TỔNG CỘNG -->
-                        <th class="py-3 px-6 text-center sticky top-0 bg-gray-200 z-20 grand-total-header">Tổng cộng</th>
-                    </tr>
-                </thead>
-                <tbody id="service-detail-table-body" class="text-gray-600 text-sm font-light">
-                    {% for company in tong_hop_chi_tiet_dich_vu %}
-                    <tr class="border-b hover:bg-gray-100">
-                        <td class="py-3 px-6 text-left font-medium sticky left-0 bg-white group-hover:bg-gray-100 z-10 border-r company-name-cell">{{ company.tencongty }}</td>
-                        {% for service in danh_sach_dich_vu %}
-                        <td class="py-3 px-6 text-center">
-                            {% for id, dv in company.dich_vu.items %}{% if id == service.id_dichvu %}
-                                {{ dv.tongtiensauthue|floatformat:2|intcomma }} đ
-                                <br><small class="text-gray-500">({{ dv.tongsosudung|floatformat:2|intcomma }} {{ dv.donvitinh }})</small>
-                            {% endif %}{% endfor %}
-                        </td>
-                        {% endfor %}
-                        <!-- Ô Tổng cộng mỗi dòng -->
-                        <td class="py-3 px-6 text-center font-bold company-total">{{company.tong_tien_dich_vu|floatformat:2|intcomma}}</td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="{{ danh_sach_dich_vu|length|add:1 }}" class="py-4 px-6 text-center text-gray-500">Không có dữ liệu.</td></tr>
-                    {% endfor %}
-                </tbody>
-                 <tfoot class="sticky bottom-0 z-20 bg-gray-200 text-gray-700 font-bold text-sm">
-                    <tr>
-                        <td class="py-3 px-6 text-left sticky left-0 bg-gray-200 z-10 border-r">Tổng cộng</td>
-                        {% for service in danh_sach_dich_vu %}
-                            <td id="total-service-{{ service.id_dichvu }}" class="py-3 px-6 text-center bg-gray-200">
-                                {{ service.total_amount|default:"0"|floatformat:1|intcomma }} đ
-                                <br>
-                                <small class="text-gray-500">
-                                    ({{ service.total_usage|default:"0"|floatformat:2|intcomma }} {{ service.unit|default:"" }})
-                                </small>
-                            </td>
-                        {% endfor %}
-                        <!-- Tổng cộng toàn bảng -->
-                        <td id="grand-total-all" class="py-3 px-6 text-center bg-gray-200">{{tota_tiendichvu|default:"0"|floatformat:2|intcomma}}</td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
+    <!-- Biểu đồ -->
+    <div class="report-charts">
+        <section class="dv-card bg-white chart-card" aria-labelledby="chart-month-title">
+            <h2 class="dv-card-title" id="chart-month-title">Doanh thu theo tháng</h2>
+            <p class="kpi-note">Tổng tiền thanh toán của các thông báo, sau giảm trừ</p>
+            <div id="chart-month" class="month-chart"></div>
+        </section>
+        <section class="dv-card bg-white chart-card" aria-labelledby="chart-company-title">
+            <h2 class="dv-card-title" id="chart-company-title">Khách thuê có tiền dịch vụ cao nhất</h2>
+            <p class="chart-legend">
+                <span><i class="mark mark-power"></i>Điện</span>
+                <span><i class="mark mark-water"></i>Nước</span>
+                <span><i class="mark mark-other"></i>Dịch vụ khác</span>
+            </p>
+            <div id="chart-company" class="company-chart"></div>
+        </section>
     </div>
 
-    <!-- Tổng hợp Điện - Nước -->
-    <div class="mb-8">
-        <h4 class="text-xl font-semibold text-gray-700 mb-4">Tổng hợp Điện - Nước</h4>
-        <div class="table-container">
-            <table class="min-w-full table-auto border-collapse"> 
+    <!-- Bảng chi tiết: mỗi lần xem một bảng. Các dòng do dichvudiennuoc_baocaodoanhthu.js dựng từ dữ liệu JSON bên dưới -->
+    <div class="dv-card bg-white">
+        <div class="report-tabs" role="tablist" aria-label="Bảng chi tiết">
+            <button type="button" role="tab" id="tab-notice" aria-controls="panel-notice" aria-selected="true">Danh sách Thông báo</button>
+            <button type="button" role="tab" id="tab-service" aria-controls="panel-service" aria-selected="false" tabindex="-1">Chi tiết Dịch vụ theo Công ty</button>
+            <button type="button" role="tab" id="tab-utility" aria-controls="panel-utility" aria-selected="false" tabindex="-1">Tổng hợp Điện - Nước</button>
+        </div>
+
+        <!-- Danh sách Thông Báo -->
+        <div class="table-container table-stack" id="panel-notice" role="tabpanel" aria-labelledby="tab-notice" tabindex="0">
+            <table class="data-table notice-table">
                 <thead>
-                    <tr class="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
-                        <th class="py-3 px-6 text-left sticky top-0 left-0 bg-gray-200 z-30">Công ty</th>
-                        <th class="py-3 px-6 text-right sticky top-0 bg-gray-200 z-20">Tổng tiền điện</th>
-                        <th class="py-3 px-6 text-center sticky top-0 bg-gray-200 z-20">Số điện sử dụng</th>
-                        <th class="py-3 px-6 text-right sticky top-0 bg-gray-200 z-20">Tổng tiền nước</th>
-                        <th class="py-3 px-6 text-center sticky top-0 bg-gray-200 z-20">Số nước sử dụng</th>
+                    <tr>
+                        <th class="col-code">Mã TB</th>
+                        <th class="col-company">Khách thuê</th>
+                        <th class="text-right">Tiền gồm thuế</th>
+                        <th class="text-right">Giảm trừ</th>
+                        <th class="text-right">Tổng tiền TT</th>
+                        <th class="text-center">Ngày lập</th>
                     </tr>
                 </thead>
-                <tbody id="utility-summary-table-body" class="text-gray-600 text-sm font-light">
-                    {% for company in tong_hop_chi_tiet_dich_vu_dien_nuoc %}
-                    <tr class="border-b hover:bg-gray-100">
-                        <td class="py-3 px-6 text-left font-medium sticky left-0 bg-white group-hover:bg-gray-100 z-10 border-r company-name-cell">{{ company.tencongty }}</td>
-                        <td class="py-3 px-6 text-right">{{ company.tong_tien_dien|floatformat:2|intcomma }} đ</td>
-                        <td class="py-3 px-6 text-center">{{ company.so_dien|floatformat:2|intcomma}} kWh</td>
-                        <td class="py-3 px-6 text-right">{{ company.tong_tien_nuoc|floatformat:2|intcomma }} đ</td>
-                        <td class="py-3 px-6 text-center">{{ company.so_nuoc|floatformat:2|intcomma }} m³</td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="5" class="py-4 px-6 text-center text-gray-500">Không có dữ liệu.</td></tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot class="sticky bottom-0 z-20 bg-gray-200 text-gray-700 font-bold text-sm">
+                <tbody id="notification-table-body"></tbody>
+                <tfoot>
                     <tr>
-                        <td class="py-3 px-6 text-left sticky left-0 bg-gray-200 z-10 border-r">Tổng cộng</td>
-                        <td id="total-tongtiendien" class="py-3 px-6 text-right bg-gray-200">{{ total_tongtiendien|floatformat:1|intcomma }} đ</td>
-                        <td id="total-sodiensudung" class="py-3 px-6 text-center bg-gray-200">{{ total_sodiensudung|floatformat:2|intcomma }} kWh</td>
-                        <td id="total-tongtiennuoc" class="py-3 px-6 text-right bg-gray-200">{{ total_tongtiennuoc|floatformat:1|intcomma }} đ</td>
-                        <td id="total-sonuocsudung" class="py-3 px-6 text-center bg-gray-200">{{ total_sonuocsudung|floatformat:2|intcomma }} m³</td>
+                        <td colspan="2">Tổng cộng</td>
+                        <td id="total-tiengomthue" class="text-right"></td>
+                        <td id="total-giamtru" class="text-right"></td>
+                        <td id="total-tongtientt" class="text-right"></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Chi tiết Dịch vụ theo Công ty -->
+        <div class="table-container" id="panel-service" role="tabpanel" aria-labelledby="tab-service" tabindex="0" hidden>
+            <table class="data-table service-table">
+                <thead>
+                    <tr>
+                        <th class="is-pinned">Công ty</th>
+                        {% for service in danh_sach_dich_vu %}
+                        <th data-service-id="{{ service.id_dichvu }}" class="text-right">{{ service.tendichvu }}</th>
+                        {% endfor %}
+                        <th class="text-right grand-total-header">Tổng cộng</th>
+                    </tr>
+                </thead>
+                <tbody id="service-detail-table-body"></tbody>
+                <tfoot>
+                    <tr>
+                        <td class="is-pinned">Tổng cộng</td>
+                        {% for service in danh_sach_dich_vu %}
+                        <td id="total-service-{{ service.id_dichvu }}" class="text-right"></td>
+                        {% endfor %}
+                        <td id="grand-total-all" class="text-right"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Tổng hợp Điện - Nước -->
+        <div class="table-container" id="panel-utility" role="tabpanel" aria-labelledby="tab-utility" tabindex="0" hidden>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th class="is-pinned">Công ty</th>
+                        <th class="text-right">Tổng tiền điện</th>
+                        <th class="text-right">Số điện sử dụng</th>
+                        <th class="text-right">Tổng tiền nước</th>
+                        <th class="text-right">Số nước sử dụng</th>
+                    </tr>
+                </thead>
+                <tbody id="utility-summary-table-body"></tbody>
+                <tfoot>
+                    <tr>
+                        <td class="is-pinned">Tổng cộng</td>
+                        <td id="total-tongtiendien" class="text-right"></td>
+                        <td id="total-sodiensudung" class="text-right"></td>
+                        <td id="total-tongtiennuoc" class="text-right"></td>
+                        <td id="total-sonuocsudung" class="text-right"></td>
                     </tr>
                 </tfoot>
             </table>
         </div>
     </div>
+    <div id="chart-tip" class="chart-tip" aria-hidden="true" hidden></div>
 </div>
+{{ thong_bao_data|json_script:"initial-thong-bao-data" }}
+{{ tong_hop_chi_tiet_dich_vu|json_script:"initial-chi-tiet-dich-vu-data" }}
+{{ tong_hop_chi_tiet_dich_vu_dien_nuoc|json_script:"initial-dien-nuoc-data" }}
 {% endblock content %}
 
 {% block scripts %}
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="{% static 'js/dichvudiennuoc_ui.js' %}"></script>
     <script src="{% static 'js/dichvudiennuoc_baocaodoanhthu.js' %}"></script>
 {% endblock scripts %}

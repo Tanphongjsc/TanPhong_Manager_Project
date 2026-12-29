@@ -63,7 +63,7 @@ $(document).ready(function() {
             });
             return await response.json();
         } catch (error) {
-            alert('Lỗi kết nối server');
+            DichVuUI.notify('Lỗi kết nối server', 'error');
             console.error(error);
             return null;
         }
@@ -77,15 +77,15 @@ $(document).ready(function() {
             });
             const result = await response.json();
             if (result.success) {
-                alert(result.message);
+                DichVuUI.notify(result.message, 'success');
                 row.fadeOut(400, function() {
                     $(this).remove();
                 });
             } else {
-                alert('Lỗi: ' + result.message);
+                DichVuUI.notify('Lỗi: ' + result.message, 'error');
             }
         } catch (error) {
-            alert('Lỗi kết nối server');
+            DichVuUI.notify('Lỗi kết nối server', 'error');
             console.error(error);
         }
     }
@@ -131,19 +131,15 @@ $(document).ready(function() {
     });
 
     $(document).on('click', '.delete-service-btn', function() {
-        if (confirm('Bạn có chắc chắn muốn xóa dịch vụ này?')) {
-            const id = $(this).data('id_dichvu');
-            const row = $(this).closest('.service-row');
-            deleteData(`/dichvudiennuoc/api/dichvu/delete/${id}/`, row);
-        }
+        const id = $(this).data('id_dichvu');
+        const row = $(this).closest('.service-row');
+        DichVuUI.confirmDelete('Bạn có chắc chắn muốn xóa dịch vụ này?', () => deleteData(`/dichvudiennuoc/api/dichvu/delete/${id}/`, row));
     });
 
     $(document).on('click', '.delete-service-type-btn', function() {
-        if (confirm('Bạn có chắc chắn muốn xóa loại dịch vụ này?')) {
-            const id = $(this).data('id_loaidichvu');
-            const row = $(this).closest('.service-type-row');
-            deleteData(`/dichvudiennuoc/api/loaidichvu/delete/${id}/`, row);
-        }
+        const id = $(this).data('id_loaidichvu');
+        const row = $(this).closest('.service-type-row');
+        DichVuUI.confirmDelete('Bạn có chắc chắn muốn xóa loại dịch vụ này?', () => deleteData(`/dichvudiennuoc/api/loaidichvu/delete/${id}/`, row));
     });
 
     $('#service-form').on('submit', async function(e) {
@@ -159,26 +155,26 @@ $(document).ready(function() {
         const result = await saveData('/dichvudiennuoc/api/dichvu/update-or-create/', data);
 
         if (result && result.success) {
-            alert(result.message);
+            DichVuUI.notify(result.message, 'success');
             const service = result.data;
             const serviceTypeName = $('#id_loaidichvu option:selected').text();
 
             if (isCreating) {
                 const newRow = `
-                    <tr class="service-row border-b border-gray-200 hover:bg-gray-100">
-                        <td class="py-3 px-6 text-left font-medium">${service.tendichvu}</td>
-                        <td class="py-3 px-6 text-left">${serviceTypeName}</td>
-                        <td class="py-3 px-6 text-left text-gray-500 italic">${service.chuthich}</td>
-                        <td class="py-3 px-6 text-center">
-                            <div class="flex item-center justify-center space-x-2">
-                                <button class="edit-service-btn w-8 h-8 flex items-center justify-center text-yellow-500 hover:text-yellow-700 rounded-full hover:bg-yellow-100"
+                    <tr class="service-row">
+                        <td class="text-left font-medium">${service.tendichvu}</td>
+                        <td class="text-left" style="--l:'Loại dịch vụ'">${serviceTypeName}</td>
+                        <td class="text-left text-gray-500" style="--l:'Chú thích'">${service.chuthich}</td>
+                        <td class="text-center">
+                            <div class="btn-group">
+                                <button type="button" class="edit-service-btn action-btn btn-edit" title="Chỉnh sửa" aria-label="Chỉnh sửa"
                                         data-id_dichvu="${service.id_dichvu}"
                                         data-tendichvu="${service.tendichvu}"
                                         data-id_loaidichvu="${service.id_loaidichvu}"
                                         data-chuthich="${service.chuthich}">
                                     <i class="fas fa-edit"></i>
                                 </button>
-                                <button class="delete-service-btn w-8 h-8 flex items-center justify-center text-red-500 hover:text-red-700 rounded-full hover:bg-red-100"
+                                <button type="button" class="delete-service-btn action-btn btn-delete" title="Xóa" aria-label="Xóa"
                                         data-id_dichvu="${service.id_dichvu}">
                                     <i class="fas fa-trash"></i>
                                 </button>
@@ -202,7 +198,7 @@ $(document).ready(function() {
             }
             closeModal();
         } else if (result) {
-            alert('Lỗi: ' + result.message);
+            DichVuUI.notify('Lỗi: ' + result.message, 'error');
         }
     });
 
@@ -219,23 +215,23 @@ $(document).ready(function() {
         const result = await saveData('/dichvudiennuoc/api/loaidichvu/update-or-create/', data);
 
         if (result && result.success) {
-            alert(result.message);
+            DichVuUI.notify(result.message, 'success');
             const serviceType = result.data;
 
             if (isCreating) {
                 const newRow = `
-                    <tr class="service-type-row border-b border-gray-200 hover:bg-gray-100">
-                        <td class="py-3 px-6 text-left font-medium">${serviceType.tenloaidichvu}</td>
-                        <td class="py-3 px-6 text-left text-gray-500 italic">${serviceType.chuthich}</td>
-                        <td class="py-3 px-6 text-center">
-                            <div class="flex item-center justify-center space-x-2">
-                                <button class="edit-service-type-btn w-8 h-8 flex items-center justify-center text-yellow-500 hover:text-yellow-700 rounded-full hover:bg-yellow-100"
+                    <tr class="service-type-row">
+                        <td class="text-left font-medium">${serviceType.tenloaidichvu}</td>
+                        <td class="text-left text-gray-500" style="--l:'Chú thích'">${serviceType.chuthich}</td>
+                        <td class="text-center">
+                            <div class="btn-group">
+                                <button type="button" class="edit-service-type-btn action-btn btn-edit" title="Chỉnh sửa" aria-label="Chỉnh sửa"
                                         data-id_loaidichvu="${serviceType.id_loaidichvu}"
                                         data-tenloaidichvu="${serviceType.tenloaidichvu}"
                                         data-chuthich="${serviceType.chuthich}">
                                     <i class="fas fa-edit"></i>
                                 </button>
-                                <button class="delete-service-type-btn w-8 h-8 flex items-center justify-center text-red-500 hover:text-red-700 rounded-full hover:bg-red-100"
+                                <button type="button" class="delete-service-type-btn action-btn btn-delete" title="Xóa" aria-label="Xóa"
                                         data-id_loaidichvu="${serviceType.id_loaidichvu}">
                                     <i class="fas fa-trash"></i>
                                 </button>
@@ -262,7 +258,7 @@ $(document).ready(function() {
 
             closeModal();
         } else if (result) {
-            alert('Lỗi: ' + result.message);
+            DichVuUI.notify('Lỗi: ' + result.message, 'error');
         }
     });
 

@@ -90,7 +90,7 @@ $(document).ready(function() {
         const currentToken = getCSRFToken();
         
         if (!currentToken) {
-            alert('⚠️ Không tìm thấy CSRF token. Vui lòng refresh trang.');
+            DichVuUI.notify('Không tìm thấy CSRF token. Vui lòng refresh trang.', 'error');
             console.error('❌ CSRF token not found!');
             return;
         }
@@ -107,20 +107,20 @@ $(document).ready(function() {
             });
 
             if (response.status === 403) {
-                alert('⚠️ CSRF verification failed. Vui lòng refresh trang và thử lại.');
+                DichVuUI.notify('CSRF verification failed. Vui lòng refresh trang và thử lại.', 'error');
                 console.error('❌ CSRF verification failed');
                 return;
             }
 
             const result = await response.json();
             if (result.success) {
-                alert(result.message);
+                DichVuUI.notifyAfterReload(result.message);
                 window.location.reload();
             } else {
-                alert('Lỗi: ' + result.message);
+                DichVuUI.notify('Lỗi: ' + result.message, 'error');
             }
         } catch (error) {
-            alert('Đã xảy ra lỗi khi kết nối tới server.');
+            DichVuUI.notify('Đã xảy ra lỗi khi kết nối tới server.', 'error');
             console.error('❌ Error saving contract:', error);
         }
     }
@@ -129,7 +129,7 @@ $(document).ready(function() {
         const currentToken = getCSRFToken();
         
         if (!currentToken) {
-            alert('⚠️ Không tìm thấy CSRF token. Vui lòng refresh trang.');
+            DichVuUI.notify('Không tìm thấy CSRF token. Vui lòng refresh trang.', 'error');
             return;
         }
 
@@ -141,19 +141,19 @@ $(document).ready(function() {
             });
 
             if (response.status === 403) {
-                alert('⚠️ CSRF verification failed. Vui lòng refresh trang và thử lại.');
+                DichVuUI.notify('CSRF verification failed. Vui lòng refresh trang và thử lại.', 'error');
                 return;
             }
 
             const result = await response.json();
             if (result.success) {
-                alert(result.message);
+                DichVuUI.notify(result.message, 'success');
                 $(`.delete-btn[data-id_hopdong="${id_hopdong}"]`).closest('.tenant-row').remove();
             } else {
-                alert('Lỗi: ' + result.message);
+                DichVuUI.notify('Lỗi: ' + result.message, 'error');
             }
         } catch (error) {
-            alert('Đã xảy ra lỗi khi kết nối tới server.');
+            DichVuUI.notify('Đã xảy ra lỗi khi kết nối tới server.', 'error');
             console.error('❌ Error deleting contract:', error);
         }
     }
@@ -192,7 +192,7 @@ $(document).ready(function() {
             <div class="col-span-12 md:col-span-2"><input type="text" placeholder="Đơn vị" list="units-list" class="unit-input form-input text-sm"></div>
             <div class="col-span-12 md:col-span-2"><input type="text" placeholder="Đơn giá" class="price-input form-input text-sm text-right" inputmode="decimal"></div>
             <div class="col-span-12 md:col-span-3"><input type="text" placeholder="Chú thích" class="note-input form-input text-sm"></div>
-            <div class="col-span-12 md:col-span-1 text-right"><button type="button" class="remove-service-item-btn w-8 h-8 flex items-center justify-center text-red-500 rounded-full hover:bg-gray-100"><i class="fas fa-trash"></i></button></div>
+            <div class="col-span-12 md:col-span-1 text-right"><button type="button" class="remove-service-item-btn action-btn btn-delete" title="Xóa dòng" aria-label="Xóa dòng dịch vụ"><i class="fas fa-trash"></i></button></div>
         `;
         serviceItemsContainer.appendChild(itemDiv);
 
@@ -248,9 +248,8 @@ $(document).ready(function() {
     });
 
     $('body').on('click', '.delete-btn', function() {
-        if (confirm('Bạn có chắc chắn muốn xóa hợp đồng này?')) {
-            api_deleteHopDong($(this).data('id_hopdong'));
-        }
+        const id = $(this).data('id_hopdong');
+        DichVuUI.confirmDelete('Bạn có chắc chắn muốn xóa hợp đồng này?', () => api_deleteHopDong(id));
     });
 
     $('#tenant-form').on('submit', function(e) {

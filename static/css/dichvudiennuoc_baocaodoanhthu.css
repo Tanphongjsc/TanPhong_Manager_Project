@@ -1,101 +1,175 @@
-/* static/css/dichvudiennuoc_baocaodoanhthu.css */
+/* Trang Báo cáo doanh thu. Phần dùng chung nằm ở dichvudiennuoc_common.css */
 
-.form-input {
-    width: 100%;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid #d1d5db;
-    border-radius: 0.375rem;
-    outline: none;
-    transition: border-color 0.2s;
+:root {
+    --dv-mark-power: #d97706;
+    --dv-mark-water: #0284c7;
+    --dv-mark-other: #94a3b8;
 }
 
-.form-input:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 1px #3b82f6;
+@layer components {
+    .report-filter { display: grid; grid-template-columns: 1fr 1fr 1.5fr 1.5fr auto; align-items: end; gap: .75rem; padding: 1rem 1.25rem; }
+
+    .mark-power { background: var(--dv-mark-power); }
+    .mark-water { background: var(--dv-mark-water); }
+    .mark-other { background: var(--dv-mark-other); }
+    .mark { display: inline-block; flex-shrink: 0; width: .625rem; height: .625rem; border-radius: 3px; }
+    .kpi-label { font-size: .875rem; font-weight: 600; color: var(--dv-ink); }
+    .kpi-note { font-size: .8125rem; font-weight: 400; color: var(--dv-muted); }
+
+    /* ==================== TỔNG QUAN ==================== */
+    .report-overview { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.25rem; }
+    .kpi-hero, .kpi-mix { display: flex; flex-direction: column; padding: 1.25rem; }
+    .kpi-hero { background: var(--dv-primary-strong); border-color: var(--dv-primary-strong); color: #fff; }
+    .kpi-hero .kpi-label { color: #dbeafe; }
+    .kpi-hero-value { margin-top: .25rem; font-size: 2rem; line-height: 1.25; font-weight: 700; letter-spacing: -.015em; overflow-wrap: anywhere; }
+    .kpi-hero-detail { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.25rem; margin-top: auto; padding-top: .875rem; }
+    .kpi-hero-detail dt { font-size: .8125rem; color: #dbeafe; }
+    .kpi-hero-detail dd { font-size: .9375rem; font-weight: 600; }
+
+    .mix-bar { display: flex; gap: 2px; height: .75rem; margin-block: .875rem 1rem; overflow: hidden; border-radius: 999px; background: var(--dv-soft-2); }
+    .mix-bar > span { flex: 0 1 0; }
+    .mix-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: auto; }
+    .mix-name { display: flex; align-items: center; gap: .5rem; font-size: .8125rem; color: var(--dv-text); }
+    .mix-name b { font-weight: 600; color: var(--dv-ink); }
+    .mix-value { margin-block: .125rem; font-size: 1.125rem; line-height: 1.4; font-weight: 700; color: var(--dv-ink); overflow-wrap: anywhere; }
+
+    /* ==================== BIỂU ĐỒ ==================== */
+    .report-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .chart-card { display: flex; flex-direction: column; padding: 1.25rem; }
+    .chart-empty { margin: auto; padding-block: 3rem; font-size: .875rem; color: var(--dv-muted); }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .8125rem; color: var(--dv-text); }
+    .chart-legend span { display: inline-flex; align-items: center; gap: .375rem; }
+
+    /* Trục tung và cột nằm chung khung cuộn; --foot là phần nhãn tháng, năm dưới trục hoành */
+    .month-chart { --foot: 2.25rem; display: flex; flex: 1; min-height: 17rem; margin-top: .5rem; padding-top: 1.5rem; overflow-x: auto; }
+    .month-axis { position: sticky; left: 0; z-index: 1; flex-shrink: 0; width: 4rem; margin-bottom: var(--foot); background: #fff; box-shadow: 0 var(--foot) #fff; font-size: .75rem; color: var(--dv-muted); font-variant-numeric: tabular-nums; }
+    .month-axis span { position: absolute; right: .625rem; transform: translateY(50%); white-space: nowrap; }
+    .month-plot { position: relative; isolation: isolate; display: flex; flex: 1 0 auto; }
+    .month-grid { position: absolute; inset: 0 0 var(--foot); z-index: -1; }
+    .month-grid i { position: absolute; inset-inline: 0; height: 1px; background: var(--dv-line); }
+    .month-grid i:first-child { background: var(--dv-line-strong); }
+    .month-column { position: relative; flex: 1 0 1.125rem; border-radius: 6px; text-align: center; }
+    .month-column:hover { background: rgb(15 23 43 / .05); }
+    .month-track { position: absolute; inset: 0 0 var(--foot); }
+    .month-bar { position: absolute; bottom: 0; inset-inline: 0; margin-inline: auto; width: 62%; max-width: 1.5rem; min-height: 1px; border-radius: 4px 4px 0 0; background: var(--dv-primary); transition: background-color var(--dv-ease); }
+    .month-column:is(:hover, :focus-visible) .month-bar { background: #0b3bb8; }
+    .month-bar b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: .125rem; font-size: .75rem; font-weight: 600; white-space: nowrap; color: var(--dv-ink); }
+    .month-column:first-child .month-bar b { left: 0; transform: none; }
+    .month-column:last-child:not(:first-child) .month-bar b { right: 0; left: auto; transform: none; }
+    .month-label { position: absolute; bottom: 1.125rem; inset-inline: 0; font-size: .75rem; line-height: 1rem; color: var(--dv-muted); }
+    .month-year { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); font-size: .75rem; line-height: 1rem; font-weight: 600; color: var(--dv-text); }
+
+    .company-chart { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: .125rem; margin-top: .75rem; }
+    .company-row { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 4.5rem; align-items: center; gap: .75rem; padding: .3125rem .375rem; margin-inline: -.375rem; border-radius: 6px; }
+    .company-row:hover { background: var(--dv-soft-2); }
+    .company-label { font-size: .8125rem; line-height: 1.3; color: var(--dv-text); }
+    .company-bar { display: flex; gap: 2px; height: .875rem; min-width: 3px; overflow: hidden; border-radius: 0 4px 4px 0; }
+    .company-bar > i { flex: 0 1 0; }
+    .company-value { font-size: .8125rem; font-weight: 600; text-align: right; color: var(--dv-ink); font-variant-numeric: tabular-nums; }
+
+    .chart-tip { position: fixed; z-index: 60; max-width: 20rem; padding: .625rem .75rem; border-radius: var(--dv-radius-sm); background: var(--dv-ink); color: #fff; font-size: .8125rem; box-shadow: var(--dv-shadow-lg); pointer-events: none; }
+    .chart-tip p { margin-bottom: .25rem; color: #cad5e2; }
+    .chart-tip div { display: flex; align-items: center; gap: .5rem; }
+    .chart-tip i { width: .75rem; height: 3px; border-radius: 2px; }
+    .chart-tip b { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .chart-tip span { color: #cad5e2; }
+
+    /* ==================== BẢNG CHI TIẾT ==================== */
+    .report-tabs { display: flex; gap: .25rem; padding-inline: .75rem; overflow-x: auto; border-bottom: 1px solid var(--dv-line); }
+    .report-tabs button { flex-shrink: 0; margin-bottom: -1px; padding: .875rem .75rem; border-bottom: 2px solid transparent; font-size: .875rem; font-weight: 600; color: var(--dv-muted); cursor: pointer; transition: color var(--dv-ease), border-color var(--dv-ease); }
+    .report-tabs button:hover { color: var(--dv-ink); }
+    .report-tabs button[aria-selected="true"] { border-color: var(--dv-primary); color: var(--dv-primary-strong); }
+
+    .table-container { max-height: 34rem; }
+    .data-table :is(th, td) { padding-inline: 1rem; white-space: nowrap; }
+    .data-table small { color: var(--dv-muted); }
+    .data-table tfoot td {
+        position: sticky;
+        bottom: 0;
+        z-index: 20;
+        background: var(--dv-soft-2);
+        border-top: 1px solid var(--dv-line-strong);
+        border-bottom: 0;
+        color: var(--dv-ink);
+        font-weight: 600;
+    }
+
+    .notice-table { table-layout: fixed; min-width: 60rem; }
+    .notice-table th { width: 9.5rem; }
+    .notice-table th:last-child { width: 6.5rem; }
+    .notice-table th:is(.col-code, .col-company) { width: auto; }
+    .notice-table td:is(.col-code, .col-company) { white-space: normal; }
+    .notice-table .col-code { font-weight: 500; color: var(--dv-ink); }
+
+    /* Cột tên công ty cố định bên trái, cột tổng cố định bên phải khi cuộn ngang */
+    .data-table .company-name-cell { position: sticky; left: 0; z-index: 10; width: 16rem; min-width: 16rem; max-width: 16rem; background: #fff; border-right: 1px solid var(--dv-line); font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
+    .data-table tbody tr:hover .company-name-cell { background: var(--dv-soft); }
+    .data-table :is(thead th, tfoot td).is-pinned { left: 0; z-index: 30; }
+    .data-table :is(.company-total, #grand-total-all, .grand-total-header) { position: sticky; right: 0; color: var(--dv-ink); background: var(--dv-primary-soft); }
+    .data-table .company-total { z-index: 10; }
+    .data-table :is(#grand-total-all, .grand-total-header) { z-index: 30; }
+    .service-table thead th[data-service-id] { min-width: 9.5rem; white-space: normal; text-wrap: balance; }
 }
 
-.hidden {
-    display: none;
-}
+/* Ngoài layer để thắng viền focus chung, tránh bị khung cuộn cắt mất */
+.report-tabs button:focus-visible, .month-column:focus-visible, .table-container:focus-visible { outline-offset: -3px; }
 
-/* Table styles */
-/* Quy tắc chung này khiến việc xuống dòng khó hơn, chúng ta sẽ ghi đè nó */
-.table-auto th, .table-auto td {
-    white-space: nowrap;
-}
-
-/* Lớp tùy chỉnh để buộc cột tên công ty phải xuống dòng */
-.company-name-cell {
-    white-space: normal !important; /* !important để đảm bảo ghi đè quy tắc ở trên */
-    word-break: break-word;       /* Ngắt các từ dài nếu cần */
-    width: 250px;                 /* Thiết lập độ rộng cố định */
-    min-width: 250px;             /* Ngăn cột bị co lại */
-    max-width: 250px;             /* Ngăn cột phình to ra */
-}
-
-/* Style cho cột Tổng cộng */
-.company-total, #grand-total-all, .grand-total-header {
-    font-weight: 700;
-    color: #1f2937;         /* text-gray-800 */
-    background-color: #fef3c7 !important; /* bg-yellow-100 */
-}
-
-
-/* Table container with scrollbars */
-.table-container {
-    display: grid;
-    overflow-x: auto;
-    overflow-y: auto;
-    max-height: 450px; /* Chiều cao tối đa trước khi thanh trượt dọc xuất hiện */
-    border: 1px solid #e5e7eb;
-    border-radius: 0.375rem;
-    position: relative;
-    z-index: 1;
-}
-
-/* Custom styles for sticky footer */
-tfoot td {
-    border-top: 1px solid #d1d5db; /* Thêm đường viền trên cho footer */
-}
-
-/* Loading animation */
-.loading {
-    position: relative; /* Cần thiết để định vị pseudo-element */
-    opacity: 0.6;
-    pointer-events: none;
-}
-
-.loading::after {
+/* JS gắn .loading cho mọi .bg-white (cả header); chỉ thẻ nội dung cần hiện trạng thái tải */
+.dv-card.loading { position: relative; pointer-events: none; }
+.dv-card.loading > * { opacity: .45; transition: opacity 160ms; }
+.dv-card.loading::after {
     content: '';
     position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 20px;
-    height: 20px;
-    border: 2px solid #3b82f6;
-    border-top: 2px solid transparent;
+    inset: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: auto;
+    border: 3px solid var(--dv-line);
+    border-top-color: var(--dv-primary);
     border-radius: 50%;
-    animation: spin 1s linear infinite;
-    transform: translate(-50%, -50%);
-    z-index: 999; /* Đảm bảo spinner hiển thị trên cùng */
+    animation: dv-spin .8s linear infinite;
+}
+@keyframes dv-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 1439px) {
+    .report-overview, .report-charts { gap: 1rem; }
+    .kpi-hero-value { font-size: 1.625rem; }
+    .mix-value { font-size: 1rem; }
+    .company-row { grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) 4.5rem; }
 }
 
-@keyframes spin {
-    0% { transform: translate(-50%, -50%) rotate(0deg); }
-    100% { transform: translate(-50%, -50%) rotate(360deg); }
+@media (max-width: 1199px) {
+    .report-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .report-filter > :last-child { grid-column: 1 / -1; }
+    .report-overview, .report-charts { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-    .table-auto {
-        font-size: 0.875rem;
-    }
-    .table-auto th, .table-auto td {
-        padding: 0.5rem 0.25rem;
-    }
-    .company-name-cell {
-        width: 150px;
-        min-width: 150px;
-        max-width: 150px;
-    }
+@media (max-width: 767px) {
+    .kpi-hero, .kpi-mix, .chart-card { padding: 1rem; }
+    .mix-items { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    .month-chart { min-height: 15rem; }
+    .company-row { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; }
+    .company-track { grid-column: 1 / -1; grid-row: 2; }
+    .data-table .company-name-cell { width: 9.5rem; min-width: 9.5rem; max-width: 9.5rem; }
+
+    .data-table :is(.company-total, #grand-total-all, .grand-total-header) { right: auto; }
+
+    /* Bảng thông báo thành thẻ; dòng tổng nằm cuối danh sách */
+    #panel-notice { max-height: 34rem !important; }
+    .notice-table { min-width: 0; }
+    .notice-table tbody td:nth-child(3) { --l: 'Tiền gồm thuế'; }
+    .notice-table tbody td:nth-child(4) { --l: 'Giảm trừ'; }
+    .notice-table tbody td:nth-child(5) { --l: 'Tổng tiền TT'; }
+    .notice-table tbody td:nth-child(6) { --l: 'Ngày lập'; }
+    .notice-table tbody td.col-company { justify-content: flex-start; text-align: left; }
+    .table-stack .notice-table tbody td:last-child:not([colspan]) { justify-content: space-between; }
+    .notice-table tfoot { display: block; background: var(--dv-soft-2); }
+    .notice-table tfoot tr { display: flex; flex-direction: column; gap: .375rem; padding: .875rem 1rem; }
+    .notice-table tfoot td { position: static; background: none; border: 0; }
+    .notice-table tfoot #total-tiengomthue { --l: 'Tiền gồm thuế'; }
+    .notice-table tfoot #total-giamtru { --l: 'Giảm trừ'; }
+    .notice-table tfoot #total-tongtientt { --l: 'Tổng tiền TT'; }
+}
+@media (max-width: 479px) {
+    .report-filter { grid-template-columns: minmax(0, 1fr); }
 }
