@@ -4,25 +4,35 @@
 {% block title %}Danh sách Thông báo{% endblock %}
 
 {% block styles %}
+<link rel="stylesheet" href="{% static 'css/dichvudiennuoc_common.css' %}">
 <link rel="stylesheet" href="{% static 'css/dichvudiennuoc_danhsachthongbao.css' %}">
 {% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="dv-page">
     {% csrf_token %}
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <!-- Page Title -->
-    <div class="page-title">
-        <h2><i class="fas fa-bell"></i> Thông báo dịch vụ</h2>
+    <div class="dv-head">
+        <div>
+            <h1 class="dv-title">Thông báo dịch vụ</h1>
+            <p class="dv-subtitle">Lập, in và theo dõi thông báo tiền điện, nước và dịch vụ theo từng kỳ.</p>
+        </div>
+        <div class="dv-actions">
+            <button type="button" class="btn btn-outline" id="btn-print-multiple" disabled>
+                <i class="fas fa-print"></i> In nhiều thông báo
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-create-new">
+                <i class="fas fa-plus"></i> Tạo thông báo mới
+            </button>
+        </div>
     </div>
 
-    <!-- Action Bar and Filters -->
-    <div class="filter-action-section">
-        <div class="filter-container">
-            <div class="filter-row">
-                <div class="filter-group">
-                    <label>Tháng</label>
-                    <select class="filter-select" id="filter-month">
+    <!-- Bộ lọc -->
+    <div class="dv-card">
+        <div class="filter-row">
+                <div class="form-group">
+                    <label class="form-label" for="filter-month">Tháng</label>
+                    <select class="form-input" id="filter-month">
                         <option value="">Tất cả tháng</option>
                         <option value="01">Tháng 1</option>
                         <option value="02">Tháng 2</option>
@@ -39,17 +49,17 @@
                     </select>
                 </div>
 
-                <div class="filter-group">
-                    <label>Năm</label>
-                    <select class="filter-select" id="filter-year">
+                <div class="form-group">
+                    <label class="form-label" for="filter-year">Năm</label>
+                    <select class="form-input" id="filter-year">
                         <option value="">Tất cả năm</option>
                     </select>
                 </div>
 
-                <div class="filter-group filter-company">
-                    <label>Tên công ty</label>
+                <div class="form-group filter-company">
+                    <label class="form-label" for="filter-company">Tên công ty</label>
                     <div class="company-search-wrapper">
-                        <input type="text" class="filter-select company-search-input" id="filter-company"
+                        <input type="text" class="form-input company-search-input" id="filter-company"
                             placeholder="Tìm kiếm công ty..." autocomplete="off">
                         <div class="company-dropdown" id="filter-company-dropdown">
                             <!-- Options sẽ được load động -->
@@ -57,47 +67,36 @@
                     </div>
                 </div>
 
-                <div class="filter-group">
-                    <button type="button" class="btn btn-primary filter-btn" id="btn-filter">
+                <div class="form-group">
+                    <button type="button" class="btn btn-soft" id="btn-filter">
                         <i class="fas fa-search"></i> Lọc
                     </button>
                 </div>
-                <div class="filter-group">
-                    <button type="button" class="btn btn-primary filter-btn" id="btn-clear-filters">
+                <div class="form-group">
+                    <button type="button" class="btn btn-outline" id="btn-clear-filters">
                         <i class="fas fa-times"></i> Xóa bộ lọc
                     </button>
                 </div>
             </div>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="action-buttons">
-            <button type="button" class="btn btn-outline-primary" id="btn-print-multiple" disabled>
-                <i class="fas fa-print"></i> In nhiều thông báo
-            </button>
-            <button type="button" class="btn btn-success" id="btn-create-new">
-                <i class="fas fa-plus"></i> Tạo thông báo mới
-            </button>
-        </div>
     </div>
 
     <!-- Data Table -->
-    <div class="data-table-wrapper">
-        <div class="table-responsive">
+    <div class="dv-card data-table-wrapper">
+        <div class="table-responsive table-stack">
             <table class="data-table" id="notifications-table">
                 <thead>
                     <tr>
                         <th class="checkbox-col">
-                            <input type="checkbox" id="select-all" class="table-checkbox">
+                            <input type="checkbox" id="select-all" class="table-checkbox" aria-label="Chọn tất cả thông báo">
                         </th>
                         <th class="stt-col">STT</th>
                         <th class="code-col">Số TBDV</th>
-                        <th class="company-col">TÊN CÔNG TY</th>
-                        <th class="note-col">CHÚ THÍCH</th>
-                        <th class="date-col">NGÀY TẠO</th>
-                        <th class="amount-col">TỔNG TIỀN TRƯỚC THUẾ</th>
-                        <th class="amount-col">TỔNG TIỀN SAU THUẾ</th>
-                        <th class="action-col">HÀNH ĐỘNG</th>
+                        <th class="company-col">Tên công ty</th>
+                        <th class="note-col">Chú thích</th>
+                        <th class="date-col">Ngày tạo</th>
+                        <th class="amount-col">Tổng tiền trước thuế</th>
+                        <th class="amount-col">Tổng tiền sau thuế</th>
+                        <th class="action-col">Hành động</th>
                     </tr>
                 </thead>
                 <tbody id="notifications-tbody">
@@ -135,21 +134,21 @@
 </div>
 
 <!-- Delete Confirmation Modal -->
-<div class="modal-overlay hidden" id="deleteModal">
-    <div class="modal-container modal-sm">
+<div class="modal-overlay hidden" role="dialog" aria-modal="true" id="deleteModal">
+    <div class="modal-container">
         <div class="modal-header">
-            <h5>Xác nhận xóa</h5>
-            <button type="button" class="modal-close-btn" data-modal-dismiss="deleteModal">&times;</button>
+            <h5 class="modal-title">Xác nhận xóa</h5>
+            <button type="button" class="modal-close-btn" data-modal-dismiss="deleteModal" aria-label="Đóng">&times;</button>
         </div>
         <div class="modal-body">
             <div class="text-center">
-                <i class="fas fa-exclamation-triangle" style="color: #f6c23e; font-size: 3rem; margin-bottom: 12px; display: block;"></i>
-                <h4>Bạn có chắc chắn muốn xóa thông báo này không?</h4>
-                <p id="delete-message">Thông báo sẽ bị xóa vĩnh viễn và không thể khôi phục.</p>
+                <span class="modal-warning-icon"><i class="fas fa-trash"></i></span>
+                <h4 class="modal-section-title mb-2">Bạn có chắc chắn muốn xóa thông báo này không?</h4>
+                <p id="delete-message" class="text-sm">Thông báo sẽ bị xóa vĩnh viễn và không thể khôi phục.</p>
             </div>
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-modal-dismiss="deleteModal">Hủy</button>
+            <button type="button" class="btn btn-outline" data-modal-dismiss="deleteModal">Hủy</button>
             <button type="button" class="btn btn-danger" id="confirm-delete">
                 <i class="fas fa-trash"></i> Xóa
             </button>
@@ -158,20 +157,18 @@
 </div>
 
 <!-- Modal tạo thông báo mới -->
-<div class="modal-overlay hidden" id="createNotificationModal">
+<div class="modal-overlay hidden" role="dialog" aria-modal="true" id="createNotificationModal">
     <div class="modal-container modal-xl">
         <div class="modal-header">
-            <h5>
-                <i class="fas fa-plus"></i> Tạo thông báo dịch vụ mới
-            </h5>
-            <button type="button" class="modal-close-btn" data-modal-dismiss="createNotificationModal">&times;</button>
+            <h5 class="modal-title">Tạo thông báo dịch vụ mới</h5>
+            <button type="button" class="modal-close-btn" data-modal-dismiss="createNotificationModal" aria-label="Đóng">&times;</button>
         </div>
-        <div class="modal-body text-left">
+        <div class="modal-body">
             <form id="create-notification-form">
                 <!-- Thông tin cơ bản -->
                 <div class="form-grid-3">
                     <div class="form-group">
-                        <label class="form-label fw-bold">Tên công ty <span class="text-red-500">*</span></label>
+                        <label class="form-label" for="create-company">Tên công ty <span class="text-red-500">*</span></label>
                         <div class="company-search-wrapper">
                             <input type="text" class="form-input company-search-input" id="create-company"
                                 placeholder="Tìm kiếm công ty..." autocomplete="off">
@@ -181,30 +178,28 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label fw-bold">Kỳ thanh toán <span class="text-red-500">*</span></label>
+                        <label class="form-label" for="create-period">Kỳ thanh toán <span class="text-red-500">*</span></label>
                         <input type="date" class="form-input" id="create-period" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label fw-bold">Số TBDV</label>
+                        <label class="form-label" for="create-sotbdv">Số TBDV</label>
                         <input type="text" class="form-input" id="create-sotbdv" placeholder="Sẽ tự động tạo...">
                     </div>
                 </div>
 
                 <!-- Chi tiết dịch vụ -->
-                <div class="service-details-section mt-4">
-                    <div class="section-header flex justify-between items-center">
-                        <h6 class="fw-bold" style="margin: 0;">
-                            <i class="fas fa-list"></i> Chi tiết dịch vụ
-                        </h6>
+                <div class="service-details-section">
+                    <div class="section-header">
+                        <h6 class="modal-section-title">Chi tiết dịch vụ</h6>
                         <div class="service-actions">
-                            <button type="button" class="btn btn-outline-success btn-sm" id="btn-add-service">
+                            <button type="button" class="btn btn-soft btn-sm" id="btn-add-service">
                                 <i class="fas fa-plus"></i> Thêm dịch vụ
                             </button>
                         </div>
                     </div>
 
                     <!-- Bảng dịch vụ -->
-                    <div class="table-responsive">
+                    <div class="table-responsive services-wrap">
                         <table class="services-table" id="services-table">
                             <thead>
                                 <tr>
@@ -227,29 +222,28 @@
                     </div>
 
                     <!-- Giảm trừ và tổng kết -->
-                    <div class="form-grid-2 mt-3">
+                    <div class="form-grid-2">
                         <div class="form-group">
-                            <label class="form-label fw-bold">Phần trăm giảm trừ (%)</label>
+                            <label class="form-label" for="create-discount">Phần trăm giảm trừ (%)</label>
                             <input type="number" class="form-input" id="create-discount" value="0" min="0" max="100" step="0.1">
                         </div>
                         <div class="form-group">
-                            <div class="summary-info p-3">
+                            <div class="summary-info">
                                 <div class="summary-row">
                                     <span>Tổng tiền trước thuế:</span>
                                     <strong id="total-before-tax">0 VNĐ</strong>
                                 </div>
                                 <div class="summary-row">
                                     <span>Tổng tiền sau thuế:</span>
-                                    <strong id="total-after-tax" class="text-primary">0 VNĐ</strong>
+                                    <strong id="total-after-tax">0 VNĐ</strong>
                                 </div>
                                 <div class="summary-row text-warning">
                                     <span>Tiền giảm trừ:</span>
                                     <strong id="discount-amount">0 VND</strong>
                                 </div>
-                                <hr style="margin: 8px 0;">
-                                <div class="summary-row text-success" style="font-size: 1.1rem;">
-                                    <span><strong>Tiền cần thanh toán:</strong></span>
-                                    <strong id="final-amount">0 VND</strong>
+                                <div class="summary-row is-total">
+                                    <span>Tiền cần thanh toán:</span>
+                                    <strong id="final-amount" class="text-primary">0 VND</strong>
                                 </div>
                             </div>
                         </div>
@@ -258,10 +252,10 @@
             </form>
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-modal-dismiss="createNotificationModal">
+            <button type="button" class="btn btn-outline" data-modal-dismiss="createNotificationModal">
                 <i class="fas fa-times"></i> Hủy
             </button>
-            <button type="button" class="btn btn-success" id="btn-save-and-create-new">
+            <button type="button" class="btn btn-soft" id="btn-save-and-create-new">
                 <i class="fas fa-save"></i> Lưu và tạo mới
             </button>
             <button type="button" class="btn btn-primary" id="btn-save-notification">
@@ -272,25 +266,23 @@
 </div>
 
 <!-- Modal thêm dịch vụ -->
-<div class="modal-overlay hidden" id="addServiceModal">
-    <div class="modal-container modal-sm">
+<div class="modal-overlay hidden" role="dialog" aria-modal="true" id="addServiceModal">
+    <div class="modal-container">
         <div class="modal-header">
-            <h5>
-                <i class="fas fa-plus"></i> Thêm dịch vụ mới
-            </h5>
-            <button type="button" class="modal-close-btn" data-modal-dismiss="addServiceModal">&times;</button>
+            <h5 class="modal-title">Thêm dịch vụ mới</h5>
+            <button type="button" class="modal-close-btn" data-modal-dismiss="addServiceModal" aria-label="Đóng">&times;</button>
         </div>
-        <div class="modal-body text-left">
-            <div class="form-group mb-3">
-                <label class="form-label fw-bold">Chọn dịch vụ</label>
+        <div class="modal-body">
+            <div class="form-group mb-4">
+                <label class="form-label" for="service-select-input">Chọn dịch vụ</label>
                 <input type="text" class="form-input" id="service-select-input"
                     list="add-services-datalist" placeholder="Tìm kiếm dịch vụ...">
                 <datalist id="add-services-datalist">
                     <!-- Options sẽ được load bằng JS -->
                 </datalist>
             </div>
-            <div class="form-group mb-3">
-                <label class="form-label fw-bold">Đơn vị tính</label>
+            <div class="form-group mb-4">
+                <label class="form-label" for="service-unit">Đơn vị tính</label>
                 <input type="text" class="form-input" id="service-unit"
                     list="add-units-datalist" placeholder="Chọn hoặc nhập đơn vị tính...">
                 <datalist id="add-units-datalist">
@@ -304,68 +296,64 @@
                     <option value="m">m</option>
                 </datalist>
             </div>
-            <div class="form-group mb-3">
-                <label class="form-label fw-bold">Đơn giá</label>
+            <div class="form-group mb-4">
+                <label class="form-label" for="service-price">Đơn giá</label>
                 <input type="number" class="form-input" id="service-price" min="0" step="0.01" placeholder="Nhập đơn giá...">
             </div>
-            <div class="form-group mb-3">
-                <label class="form-label fw-bold">Hệ số</label>
+            <div class="form-group mb-4">
+                <label class="form-label" for="service-factor">Hệ số</label>
                 <input type="number" class="form-input" id="service-factor" value="1" min="0" step="0.1">
             </div>
-            <div class="form-group mb-3">
-                <label class="form-label fw-bold">Thuế (%)</label>
+            <div class="form-group mb-4">
+                <label class="form-label" for="service-tax">Thuế (%)</label>
                 <input type="number" class="form-input" id="service-tax" value="8" min="0" max="100" step="0.1">
             </div>
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-modal-dismiss="addServiceModal">Hủy</button>
+            <button type="button" class="btn btn-outline" data-modal-dismiss="addServiceModal">Hủy</button>
             <button type="button" class="btn btn-primary" id="btn-confirm-add-service">Thêm</button>
         </div>
     </div>
 </div>
 
 <!-- Modal chỉnh sửa thông báo -->
-<div class="modal-overlay hidden" id="editNotificationModal">
+<div class="modal-overlay hidden" role="dialog" aria-modal="true" id="editNotificationModal">
     <div class="modal-container modal-xl">
         <div class="modal-header">
-            <h5>
-                <i class="fas fa-edit"></i> Chỉnh sửa thông báo dịch vụ
-            </h5>
-            <button type="button" class="modal-close-btn" data-modal-dismiss="editNotificationModal">&times;</button>
+            <h5 class="modal-title">Chỉnh sửa thông báo dịch vụ</h5>
+            <button type="button" class="modal-close-btn" data-modal-dismiss="editNotificationModal" aria-label="Đóng">&times;</button>
         </div>
-        <div class="modal-body text-left">
+        <div class="modal-body">
             <form id="edit-notification-form">
                 <!-- Thông tin cơ bản (Read-only) -->
                 <div class="form-grid-3">
                     <div class="form-group">
-                        <label class="form-label fw-bold">Tên công ty</label>
+                        <label class="form-label" for="edit-company">Tên công ty</label>
                         <input type="text" class="form-input" id="edit-company" readonly>
                     </div>
                     <div class="form-group">
-                        <label class="form-label fw-bold">Kỳ thanh toán</label>
+                        <label class="form-label" for="edit-period">Kỳ thanh toán</label>
                         <input type="text" class="form-input" id="edit-period" readonly>
                     </div>
                     <div class="form-group">
-                        <label class="form-label fw-bold">Số TBDV</label>
+                        <label class="form-label" for="edit-sotbdv">Số TBDV</label>
                         <input type="text" class="form-input" id="edit-sotbdv" readonly>
                     </div>
                 </div>
 
                 <!-- Chi tiết dịch vụ (Có thể chỉnh sửa) -->
-                <div class="service-details-section mt-4">
-                    <div class="section-header flex justify-between items-center">
-                        <h6 class="fw-bold" style="margin: 0;">
-                            <i class="fas fa-list"></i> Chi tiết dịch vụ
-                        </h6>
+                <div class="service-details-section">
+                    <div class="section-header">
+                        <h6 class="modal-section-title">Chi tiết dịch vụ</h6>
                         <div class="service-actions">
-                            <button type="button" class="btn btn-outline-success btn-sm" id="btn-edit-add-service">
+                            <button type="button" class="btn btn-soft btn-sm" id="btn-edit-add-service">
                                 <i class="fas fa-plus"></i> Thêm dịch vụ
                             </button>
                         </div>
                     </div>
 
                     <!-- Bảng dịch vụ -->
-                    <div class="table-responsive">
+                    <div class="table-responsive services-wrap">
                         <table class="services-table" id="edit-services-table">
                             <thead>
                                 <tr>
@@ -388,29 +376,28 @@
                     </div>
 
                     <!-- Giảm trừ và tổng kết -->
-                    <div class="form-grid-2 mt-3">
+                    <div class="form-grid-2">
                         <div class="form-group">
-                            <label class="form-label fw-bold">Phần trăm giảm trừ (%)</label>
+                            <label class="form-label" for="edit-discount">Phần trăm giảm trừ (%)</label>
                             <input type="number" class="form-input" id="edit-discount" value="0" min="0" max="100" step="0.1">
                         </div>
                         <div class="form-group">
-                            <div class="summary-info p-3">
+                            <div class="summary-info">
                                 <div class="summary-row">
                                     <span>Tổng tiền trước thuế:</span>
                                     <strong id="edit-total-before-tax">0 VND</strong>
                                 </div>
                                 <div class="summary-row">
                                     <span>Tổng tiền sau thuế:</span>
-                                    <strong id="edit-total-after-tax" class="text-primary">0 VND</strong>
+                                    <strong id="edit-total-after-tax">0 VND</strong>
                                 </div>
                                 <div class="summary-row text-warning">
                                     <span>Tiền giảm trừ:</span>
                                     <strong id="edit-discount-amount">0 VND</strong>
                                 </div>
-                                <hr style="margin: 8px 0;">
-                                <div class="summary-row text-success" style="font-size: 1.1rem;">
-                                    <span><strong>Tiền cần thanh toán:</strong></span>
-                                    <strong id="edit-final-amount">0 VND</strong>
+                                <div class="summary-row is-total">
+                                    <span>Tiền cần thanh toán:</span>
+                                    <strong id="edit-final-amount" class="text-primary">0 VND</strong>
                                 </div>
                             </div>
                         </div>
@@ -419,7 +406,7 @@
             </form>
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-modal-dismiss="editNotificationModal">
+            <button type="button" class="btn btn-outline" data-modal-dismiss="editNotificationModal">
                 <i class="fas fa-times"></i> Hủy
             </button>
             <button type="button" class="btn btn-primary" id="btn-save-edit-notification">
@@ -431,5 +418,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{% static 'js/dichvudiennuoc_ui.js' %}"></script>
 <script src="{% static 'js/dichvudiennuoc_danhsachthongbao.js' %}"></script>
 {% endblock %}

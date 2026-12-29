@@ -430,6 +430,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function createTableRow(item) {
+        const esc = DichVuUI.escapeHtml;
         const tr = document.createElement('tr');
         tr.dataset.id = item.id;
         
@@ -438,9 +439,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 <input type="checkbox" class="form-check-input row-checkbox" value="${item.id}">
             </td>
             <td class="fw-bold text-center">${item.stt}</td>
-            <td class="fw-bold text-primary">${item.sotbdv || ''}</td>
-            <td class="company-col" title="${item.tencongty || ''}">${item.tencongty || 'N/A'}</td>
-            <td class="note-col" title="${item.chuthich || ''}">${item.chuthich || ''}</td>
+            <td class="code-col fw-bold text-primary"><span class="clamp-2" title="${esc(item.sotbdv)}">${esc(item.sotbdv)}</span></td>
+            <td class="company-col" title="${esc(item.tencongty)}">${esc(item.tencongty) || 'N/A'}</td>
+            <td class="note-col" title="${esc(item.chuthich)}">${esc(item.chuthich)}</td>
             <td class="text-center">${item.ngaytao_display || formatDate(item.ngaytao)}</td>
             <td class="currency text-end">${formatCurrency(item.tongtientruocthue)}</td>
             <td class="currency text-end fw-bold">${formatCurrency(item.tongtiensauthue)}</td>
@@ -551,8 +552,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function showError(message) {
-        // TODO: Implement error notification system
-        alert(message);
+        DichVuUI.notify(message, 'error');
     }
 
     // Event handlers
@@ -957,11 +957,11 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function removeService(serviceId) {
-        if (confirm('Bạn có chắc chắn muốn xóa dịch vụ này không?')) {
+        DichVuUI.confirmDelete('Bạn có chắc chắn muốn xóa dịch vụ này không?', () => {
             currentServices = currentServices.filter(s => s.id !== serviceId);
             renderServicesTable();
             calculateTotals();
-        }
+        });
     }
 
     function showAddServiceModal() {
@@ -981,19 +981,19 @@ document.addEventListener('DOMContentLoaded', function() {
         const taxRate = parseFloat(document.getElementById('service-tax').value) || 8;
         
         if (!serviceInput) {
-            alert('Vui lòng chọn dịch vụ');
+            DichVuUI.notify('Vui lòng chọn dịch vụ', 'warning');
             return;
         }
         
         const selectedService = availableServices.find(s => s.name === serviceInput);
         if (!selectedService) {
-            alert('Dịch vụ không hợp lệ');
+            DichVuUI.notify('Dịch vụ không hợp lệ', 'warning');
             return;
         }
         
         const exists = currentServices.find(s => s.service_id == selectedService.id);
         if (exists) {
-            alert('Dịch vụ này đã tồn tại trong danh sách');
+            DichVuUI.notify('Dịch vụ này đã tồn tại trong danh sách', 'warning');
             return;
         }
         
@@ -1078,38 +1078,38 @@ document.addEventListener('DOMContentLoaded', function() {
         const sotbdv = document.getElementById('create-sotbdv').value;
         
         if (!company) {
-            alert('Vui lòng chọn công ty');
+            DichVuUI.notify('Vui lòng chọn công ty', 'warning');
             return;
         }
         
         if (!period) {
-            alert('Vui lòng chọn kỳ thanh toán');
+            DichVuUI.notify('Vui lòng chọn kỳ thanh toán', 'warning');
             return;
         }
         
         if (!sotbdv.trim()) {
-            alert('Vui lòng nhập số TBDV');
+            DichVuUI.notify('Vui lòng nhập số TBDV', 'warning');
             return;
         }
         
         if (currentServices.length === 0) {
-            alert('Vui lòng thêm ít nhất một dịch vụ');
+            DichVuUI.notify('Vui lòng thêm ít nhất một dịch vụ', 'warning');
             return;
         }
         
         // Validate services
         for (let service of currentServices) {
             if (!service.service_id) {
-                alert('Vui lòng chọn dịch vụ cho tất cả các dòng');
+                DichVuUI.notify('Vui lòng chọn dịch vụ cho tất cả các dòng', 'warning');
                 return;
             }
             if (!service.unit || !service.unit.trim()) {
-                alert('Vui lòng nhập đơn vị tính cho tất cả các dịch vụ');
+                DichVuUI.notify('Vui lòng nhập đơn vị tính cho tất cả các dịch vụ', 'warning');
                 return;
             }
             const unitPrice = parseFloat(service.unit_price) || 0;
             if (unitPrice <= 0) {
-                alert('Đơn giá phải lớn hơn 0');
+                DichVuUI.notify('Đơn giá phải lớn hơn 0', 'warning');
                 return;
             }
         }
@@ -1419,11 +1419,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // THÊM FUNCTION MỚI - removeEditService()
     window.removeEditService = function(serviceId) {
-        if (confirm('Bạn có chắc chắn muốn xóa dịch vụ này không?')) {
+        DichVuUI.confirmDelete('Bạn có chắc chắn muốn xóa dịch vụ này không?', () => {
             currentServices = currentServices.filter(s => s.id !== serviceId);
             renderEditServicesTable();
             calculateEditTotals();
-        }
+        });
     };
 
     // THÊM FUNCTION MỚI - showEditAddServiceModal()
@@ -1443,22 +1443,22 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Validate services
         if (currentServices.length === 0) {
-            alert('Vui lòng thêm ít nhất một dịch vụ');
+            DichVuUI.notify('Vui lòng thêm ít nhất một dịch vụ', 'warning');
             return;
         }
         
         for (let service of currentServices) {
             if (!service.service_id) {
-                alert('Vui lòng chọn dịch vụ cho tất cả các dòng');
+                DichVuUI.notify('Vui lòng chọn dịch vụ cho tất cả các dòng', 'warning');
                 return;
             }
             if (!service.unit || !service.unit.trim()) {
-                alert('Vui lòng nhập đơn vị tính cho tất cả các dịch vụ');
+                DichVuUI.notify('Vui lòng nhập đơn vị tính cho tất cả các dịch vụ', 'warning');
                 return;
             }
             const unitPrice = parseFloat(service.unit_price) || 0;
             if (unitPrice <= 0) {
-                alert('Đơn giá phải lớn hơn 0');
+                DichVuUI.notify('Đơn giá phải lớn hơn 0', 'warning');
                 return;
             }
         }
@@ -1514,7 +1514,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function handlePrintMultiple() {
         if (selectedNotifications.length === 0) {
-            alert('Vui lòng chọn ít nhất một thông báo để in');
+            DichVuUI.notify('Vui lòng chọn ít nhất một thông báo để in', 'warning');
             return;
         }
         
@@ -1706,8 +1706,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function showSuccessMessage(message) {
-        // TODO: Implement better notification system
-        alert(message);
+        DichVuUI.notify(message, 'success');
     }
 
     // Global functions for onclick handlers
@@ -1778,17 +1777,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 <span>${message}</span>
             </div>
         `;
-        toast.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: #007bff;
-            color: white;
-            padding: 15px 20px;
-            border-radius: 5px;
-            z-index: 9999;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        `;
         document.body.appendChild(toast);
         return toast;
     }
@@ -1813,11 +1801,11 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 
     window.removeService = function(serviceId) {
-        if (confirm('Bạn có chắc chắn muốn xóa dịch vụ này không?')) {
+        DichVuUI.confirmDelete('Bạn có chắc chắn muốn xóa dịch vụ này không?', () => {
             currentServices = currentServices.filter(s => s.id !== serviceId);
             renderServicesTable();
             calculateTotals();
-        }
+        });
     };
 
     // Keyboard shortcuts
