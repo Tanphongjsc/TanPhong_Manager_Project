@@ -36,7 +36,9 @@ Cấu hình service Render (Settings)
 Biến môi trường
 ---------------
 Phần mềm lương: GIỮ NGUYÊN các biến hiện có (user, password, host, port, dbname, DB_SCHEMA,
-SECRET_KEY, DEBUG, ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS, REDIS_CACHE_URL, CELERY_*...).
+SECRET_KEY, DEBUG, ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS...).
+Không đặt REDIS_CACHE_URL và CELERY_BROKER_URL: production không dùng Redis. Còn REDIS_CACHE_URL
+mà Redis dừng thì mọi trang của người chưa đăng nhập, kể cả trang đăng nhập, sẽ lỗi 500.
 Không đặt PORTAL_CO_URL / PORTAL_TINHGIA_URL (mặc định /co/ và /tinh-gia/).
   CRON_SECRET       mã bí mật cho việc tự sinh lịch tháng sau (xem mục bên dưới)
 
